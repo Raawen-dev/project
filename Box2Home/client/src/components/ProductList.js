@@ -16,7 +16,12 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  IconButton
+  IconButton,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  Chip
 } from '@mui/material';
 import { useParams, useNavigate } from 'react-router-dom';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
@@ -38,6 +43,7 @@ function ProductList({ userRole }) {
   const [error, setError] = useState('');
   const [openDialog, setOpenDialog] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
+  const [statusUpdateSuccess, setStatusUpdateSuccess] = useState(false);
 
   useEffect(() => {
     fetchPackageData();
@@ -71,6 +77,22 @@ function ProductList({ userRole }) {
       ...formData,
       [e.target.name]: e.target.value
     });
+  };
+
+  const handleStatusChange = async (newStatus) => {
+    try {
+      await axios.put(`http://localhost:5000/api/packages/${packageId}/status`, {
+        status: newStatus
+      });
+      setPackageData({
+        ...packageData,
+        status: newStatus
+      });
+      setStatusUpdateSuccess(true);
+      setTimeout(() => setStatusUpdateSuccess(false), 3000); // Clear success message after 3 seconds
+    } catch (err) {
+      setError('Failed to update status');
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -119,8 +141,58 @@ function ProductList({ userRole }) {
     setOpenDialog(true);
   };
 
+  const getStatusChip = (status) => {
+    let color;
+    let icon;
+    
+    switch(status) {
+      case 'waiting':
+        color = 'default';
+        icon = '⏳';
+        break;
+      case 'confirmed':
+        color = 'info';
+        icon = '✓';
+        break;
+      case 'picked_up':
+        color = 'warning';
+        icon = '📦';
+        break;
+      case 'in_progress':
+        color = 'primary';
+        icon = '🚚';
+        break;
+      case 'delivered':
+        color = 'secondary';
+        icon = '📍';
+        break;
+      case 'finished':
+        color = 'success';
+        icon = '✅';
+        break;
+      case 'cancelled':
+        color = 'error';
+        icon = '❌';
+        break;
+      default:
+        color = 'default';
+        icon = '⏳';
+    }
+
+    const statusLabel = status.replace('_', ' ');
+    
+    return (
+      <Chip 
+        label={`${icon} ${statusLabel.charAt(0).toUpperCase() + statusLabel.slice(1)}`}
+        color={color}
+        size="small"
+        sx={{ fontWeight: 500 }}
+      />
+    );
+  };
+
   return (
-    <Container maxWidth="md">
+    <Container maxWidth={false} sx={{ mr: '240px', px: 3 }}>
       <Box sx={{ mt: 4 }}>
         <Button 
           variant="outlined" 
@@ -136,10 +208,47 @@ function ProductList({ userRole }) {
             <Typography variant="h5" component="h2" gutterBottom>
               Package Details: {packageData.name}
             </Typography>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', mb: 2 }}>
               <Typography>Products: {packageData.numberOfProducts}</Typography>
               <Typography>Weight: {packageData.weight} kg</Typography>
-              <Typography>Status: {packageData.status}</Typography>
+            </Box>
+            
+            {statusUpdateSuccess && (
+              <Box sx={{ mb: 2, mt: 2 }}>
+                <Chip label="Status updated successfully!" color="success" />
+              </Box>
+            )}
+            
+            <Box sx={{ display: 'flex', alignItems: 'center', mt: 3 }}>
+              <Typography sx={{ mr: 2 }}><strong>Status:</strong></Typography>
+              <FormControl size="small" sx={{ minWidth: 200 }}>
+                <Select
+                  value={packageData.status}
+                  onChange={(e) => handleStatusChange(e.target.value)}
+                  displayEmpty
+                  variant="outlined"
+                  MenuProps={{
+                    PaperProps: {
+                      style: {
+                        maxHeight: 300
+                      }
+                    }
+                  }}
+                >
+                  <MenuItem value="waiting">⏳ Waiting</MenuItem>
+                  <MenuItem value="confirmed">✓ Confirmed</MenuItem>
+                  <MenuItem value="picked_up">📦 Picked Up</MenuItem>
+                  <MenuItem value="in_progress">🚚 In Progress</MenuItem>
+                  <MenuItem value="delivered">📍 Delivered</MenuItem>
+                  <MenuItem value="finished">✅ Finished</MenuItem>
+                  <MenuItem value="cancelled">❌ Cancelled</MenuItem>
+                </Select>
+              </FormControl>
+              {packageData.status && (
+                <Box sx={{ ml: 2 }}>
+                  {getStatusChip(packageData.status)}
+                </Box>
+              )}
             </Box>
           </Paper>
         )}
@@ -249,7 +358,7 @@ function ProductList({ userRole }) {
         <DialogActions>
           <Button onClick={() => setOpenDialog(false)}>Cancel</Button>
           <Button onClick={handleSubmit} variant="contained" color="primary">
-            Save
+            {editingProduct ? 'Update' : 'Add'}
           </Button>
         </DialogActions>
       </Dialog>

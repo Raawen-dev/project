@@ -11,23 +11,34 @@ import {
   TableCell,
   TableContainer,
   TableHead,
-  TableRow
+  TableRow,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  Chip,
+  CircularProgress
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 
 function Home({ userRole }) {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     name: '',
     numberOfProducts: '',
-    weight: ''
+    weight: '',
+    driverId: ''
   });
   const [packages, setPackages] = useState([]);
+  const [availableDrivers, setAvailableDrivers] = useState([]);
+  const [loadingDrivers, setLoadingDrivers] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     fetchPackages();
+    fetchAvailableDrivers();
   }, []);
 
   const fetchPackages = async () => {
@@ -39,6 +50,18 @@ function Home({ userRole }) {
       setPackages(response.data);
     } catch (err) {
       setError('Failed to fetch packages');
+    }
+  };
+
+  const fetchAvailableDrivers = async () => {
+    try {
+      setLoadingDrivers(true);
+      const response = await axios.get('http://localhost:5000/api/packages/available-drivers');
+      setAvailableDrivers(response.data);
+    } catch (err) {
+      console.error('Failed to fetch available drivers:', err);
+    } finally {
+      setLoadingDrivers(false);
     }
   };
 
@@ -60,9 +83,18 @@ function Home({ userRole }) {
 
       await axios.post('http://localhost:5000/api/packages', {
         ...formData,
-        userId: user.id
+        userId: user.id,
+        driverId: formData.driverId || null
       });
-      setFormData({ name: '', numberOfProducts: '', weight: '' });
+      
+      // Reset form
+      setFormData({ 
+        name: '', 
+        numberOfProducts: '', 
+        weight: '',
+        driverId: ''
+      });
+      
       fetchPackages();
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to create package');
@@ -73,9 +105,62 @@ function Home({ userRole }) {
     navigate(`/package/${packageId}/products`);
   };
 
+  const getStatusChip = (status) => {
+    let color;
+    let icon;
+    
+    switch(status) {
+      case 'waiting':
+        color = 'default';
+        icon = '⏳';
+        break;
+      case 'confirmed':
+        color = 'info';
+        icon = '✓';
+        break;
+      case 'picked_up':
+        color = 'warning';
+        icon = '📦';
+        break;
+      case 'in_progress':
+        color = 'primary';
+        icon = '🚚';
+        break;
+      case 'delivered':
+        color = 'secondary';
+        icon = '📍';
+        break;
+      case 'finished':
+        color = 'success';
+        icon = '✅';
+        break;
+      case 'cancelled':
+        color = 'error';
+        icon = '❌';
+        break;
+      default:
+        color = 'default';
+        icon = '⏳';
+    }
+
+    const statusLabel = status.replace('_', ' ');
+    
+    return (
+      <Chip 
+        label={`${icon} ${statusLabel.charAt(0).toUpperCase() + statusLabel.slice(1)}`}
+        color={color}
+        size="small"
+        sx={{ fontWeight: 500 }}
+      />
+    );
+  };
+
   return (
-    <Container maxWidth="md">
+    <Container maxWidth={false} sx={{ mr: '240px', px: 3 }}>
       <Box sx={{ mt: 4 }}>
+        <Typography variant="h4" component="h1" gutterBottom>
+          Dashboard
+        </Typography>
         <Paper elevation={3} sx={{ p: 4, mb: 4 }}>
           <Typography variant="h5" component="h2" gutterBottom>
             Submit New Package
@@ -115,6 +200,34 @@ function Home({ userRole }) {
               margin="normal"
               required
             />
+            <FormControl fullWidth margin="normal">
+              <InputLabel id="driver-select-label">Assign Driver (Optional)</InputLabel>
+              <Select
+                labelId="driver-select-label"
+                id="driver-select"
+                name="driverId"
+                value={formData.driverId}
+                onChange={handleChange}
+                label="Assign Driver (Optional)"
+                disabled={loadingDrivers}
+                startAdornment={
+                  loadingDrivers ? (
+                    <CircularProgress size={20} color="inherit" sx={{ mr: 1 }} />
+                  ) : (
+                    <LocalShippingIcon color="primary" sx={{ mr: 1 }} />
+                  )
+                }
+              >
+                <MenuItem value="">
+                  <em>None</em>
+                </MenuItem>
+                {availableDrivers.map((driver) => (
+                  <MenuItem key={driver._id} value={driver._id}>
+                    {driver.username} - {driver.vehicleType || 'No vehicle type'} {driver.phoneNumber ? `- ${driver.phoneNumber}` : ''}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
             <Button
               type="submit"
               variant="contained"
@@ -138,6 +251,7 @@ function Home({ userRole }) {
                   <TableCell>Products</TableCell>
                   <TableCell>Weight</TableCell>
                   <TableCell>Status</TableCell>
+                  <TableCell>Assigned Driver</TableCell>
                   <TableCell>Created At</TableCell>
                   <TableCell>Actions</TableCell>
                 </TableRow>
@@ -148,7 +262,20 @@ function Home({ userRole }) {
                     <TableCell>{pkg.name}</TableCell>
                     <TableCell>{pkg.numberOfProducts}</TableCell>
                     <TableCell>{pkg.weight} kg</TableCell>
-                    <TableCell>{pkg.status}</TableCell>
+                    <TableCell>{getStatusChip(pkg.status)}</TableCell>
+                    <TableCell>
+                      {pkg.driver ? (
+                        <Chip
+                          icon={<LocalShippingIcon />}
+                          label={pkg.driver.username}
+                          size="small"
+                          color="primary"
+                          variant="outlined"
+                        />
+                      ) : (
+                        'Not assigned'
+                      )}
+                    </TableCell>
                     <TableCell>
                       {new Date(pkg.createdAt).toLocaleDateString()}
                     </TableCell>

@@ -5,12 +5,13 @@ const Package = require('../models/Package');
 // Create a new package
 router.post('/', async (req, res) => {
     try {
-        const { name, numberOfProducts, weight, userId } = req.body;
+        const { name, numberOfProducts, weight, userId, driverId } = req.body;
         const newPackage = new Package({
             name,
             numberOfProducts,
             weight,
-            createdBy: userId
+            createdBy: userId,
+            driver: driverId || null
         });
         const savedPackage = await newPackage.save();
         res.json(savedPackage);
@@ -23,7 +24,9 @@ router.post('/', async (req, res) => {
 // Get all packages (for admin)
 router.get('/admin', async (req, res) => {
     try {
-        const packages = await Package.find().populate('createdBy', 'username');
+        const packages = await Package.find()
+            .populate('createdBy', 'username')
+            .populate('driver', 'username vehicleType phoneNumber');
         res.json(packages);
     } catch (err) {
         console.error(err.message);
@@ -34,7 +37,20 @@ router.get('/admin', async (req, res) => {
 // Get user's packages
 router.get('/user/:userId', async (req, res) => {
     try {
-        const packages = await Package.find({ createdBy: req.params.userId });
+        const packages = await Package.find({ createdBy: req.params.userId })
+            .populate('driver', 'username vehicleType phoneNumber');
+        res.json(packages);
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).send('Server error');
+    }
+});
+
+// Get driver's assigned packages
+router.get('/driver/:driverId', async (req, res) => {
+    try {
+        const packages = await Package.find({ driver: req.params.driverId })
+            .populate('createdBy', 'username');
         res.json(packages);
     } catch (err) {
         console.error(err.message);
@@ -58,6 +74,22 @@ router.put('/:id/status', async (req, res) => {
     }
 });
 
+// Assign driver to package
+router.put('/:id/driver', async (req, res) => {
+    try {
+        const { driverId } = req.body;
+        const package = await Package.findByIdAndUpdate(
+            req.params.id,
+            { driver: driverId },
+            { new: true }
+        ).populate('driver', 'username vehicleType phoneNumber');
+        res.json(package);
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).send('Server error');
+    }
+});
+
 // Delete package (admin only)
 router.delete('/:id', async (req, res) => {
     try {
@@ -72,11 +104,15 @@ router.delete('/:id', async (req, res) => {
 // Search packages (admin only)
 router.get('/search', async (req, res) => {
     try {
-        const { status, startDate, endDate } = req.query;
+        const { status, startDate, endDate, driverId } = req.query;
         let query = {};
 
         if (status) {
             query.status = status;
+        }
+
+        if (driverId) {
+            query.driver = driverId;
         }
 
         if (startDate && endDate) {
@@ -86,8 +122,26 @@ router.get('/search', async (req, res) => {
             };
         }
 
-        const packages = await Package.find(query).populate('createdBy', 'username');
+        const packages = await Package.find(query)
+            .populate('createdBy', 'username')
+            .populate('driver', 'username vehicleType phoneNumber');
         res.json(packages);
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).send('Server error');
+    }
+});
+
+// Get available drivers
+router.get('/available-drivers', async (req, res) => {
+    try {
+        const User = require('../models/User');
+        const availableDrivers = await User.find({ 
+            role: 'driver',
+            isAvailable: true 
+        }).select('_id username vehicleType phoneNumber');
+        
+        res.json(availableDrivers);
     } catch (err) {
         console.error(err.message);
         res.status(500).send('Server error');

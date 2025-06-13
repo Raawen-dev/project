@@ -15,13 +15,18 @@ const packageSchema = new mongoose.Schema({
     },
     status: {
         type: String,
-        enum: ['waiting', 'in_progress', 'finished'],
+        enum: ['waiting', 'confirmed', 'picked_up', 'in_progress', 'delivered', 'finished', 'cancelled'],
         default: 'waiting'
     },
     createdBy: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User',
         required: true
+    },
+    driver: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        default: null
     },
     createdAt: {
         type: Date,

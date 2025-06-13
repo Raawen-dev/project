@@ -1,10 +1,22 @@
 import React from 'react';
-import { AppBar, Toolbar, Typography, Button, Box, Avatar } from '@mui/material';
+import { 
+  AppBar, 
+  Toolbar, 
+  Typography, 
+  Button, 
+  Box, 
+  IconButton,
+  useMediaQuery,
+  useTheme
+} from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { clearUserSession } from '../utils/auth';
+import MenuIcon from '@mui/icons-material/Menu';
 
-function Navbar({ isAuthenticated, userRole, setIsAuthenticated, setUserRole }) {
+function Navbar({ isAuthenticated, userRole, setIsAuthenticated, setUserRole, onMenuClick }) {
   const navigate = useNavigate();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
   const handleLogout = () => {
     // Clear all user-related data from localStorage using our utility
@@ -27,18 +39,32 @@ function Navbar({ isAuthenticated, userRole, setIsAuthenticated, setUserRole }) 
         <Box sx={{ display: 'flex', alignItems: 'center' }}>
           {isAuthenticated ? (
             <>
-             
-              <Button color="inherit" onClick={() => navigate('/home')}>
-                Home
-              </Button>
-              {userRole === 'admin' && (
-                <Button color="inherit" onClick={() => navigate('/dashboard')}>
-                  Dashboard
-                </Button>
+              {!isMobile && (
+                <>
+                  <Button color="inherit" onClick={() => navigate('/home')}>
+                    Home
+                  </Button>
+                  {userRole === 'admin' && (
+                    <Button color="inherit" onClick={() => navigate('/dashboard')}>
+                      Dashboard
+                    </Button>
+                  )}
+                </>
               )}
               <Button color="inherit" onClick={handleLogout}>
                 Logout
               </Button>
+              {isMobile && (
+                <IconButton 
+                  edge="end" 
+                  color="inherit" 
+                  aria-label="menu"
+                  onClick={onMenuClick}
+                  sx={{ ml: 1 }}
+                >
+                  <MenuIcon />
+                </IconButton>
+              )}
             </>
           ) : (
             <>

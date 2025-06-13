@@ -81,10 +81,24 @@ const createDefaultAdmin = async () => {
                 username: 'admin',
                 email: 'admin@example.com',
                 password: 'admin123',
-                role: 'admin'
+                role: 'admin',
+                createdAt: new Date(),
+                updatedAt: new Date()
             });
             await admin.save();
             console.log('Default admin user created');
+        } else if (!adminExists.createdAt) {
+            // Update existing admin to add timestamps
+            await User.updateOne(
+                { email: 'admin@example.com' },
+                { 
+                    $set: { 
+                        createdAt: new Date(),
+                        updatedAt: new Date()
+                    }
+                }
+            );
+            console.log('Updated admin user with timestamps');
         }
     } catch (err) {
         console.error('Error creating default admin:', err);

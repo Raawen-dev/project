@@ -17,9 +17,26 @@ const userSchema = new mongoose.Schema({
     },
     role: {
         type: String,
-        enum: ['user', 'admin'],
+        enum: ['user', 'admin', 'driver'],
         default: 'user'
+    },
+    // Additional driver information
+    vehicleType: {
+        type: String,
+        default: null
+    },
+    licenseNumber: {
+        type: String,
+        default: null
+    },
+    phoneNumber: {
+        type: String,
+        default: null
+    },
+    isAvailable: {
+        type: Boolean,
+        default: true
     }
-});
+}, { timestamps: true });
 
 module.exports = mongoose.model('User', userSchema); 

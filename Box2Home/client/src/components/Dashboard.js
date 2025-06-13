@@ -19,7 +19,12 @@ import {
   MenuItem,
   Grid,
   IconButton,
-  Tooltip
+  Tooltip,
+  FormControl,
+  InputLabel,
+  Select,
+  Chip,
+  CircularProgress
 } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
@@ -31,12 +36,18 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import InventoryIcon from '@mui/icons-material/Inventory';
 import InfoIcon from '@mui/icons-material/Info';
 import EditIcon from '@mui/icons-material/Edit';
+import LocalShippingIcon from '@mui/icons-material/LocalShipping';
+import AssignmentTurnedInIcon from '@mui/icons-material/AssignmentTurnedIn';
 
 function Dashboard({ userRole }) {
   const navigate = useNavigate();
   const [packages, setPackages] = useState([]);
+  const [availableDrivers, setAvailableDrivers] = useState([]);
   const [selectedPackage, setSelectedPackage] = useState(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [driverDialogOpen, setDriverDialogOpen] = useState(false);
+  const [selectedDriver, setSelectedDriver] = useState('');
+  const [loadingDrivers, setLoadingDrivers] = useState(false);
   const [searchParams, setSearchParams] = useState({
     status: '',
     startDate: null,
@@ -45,6 +56,7 @@ function Dashboard({ userRole }) {
 
   useEffect(() => {
     fetchPackages();
+    fetchAvailableDrivers();
   }, []);
 
   const fetchPackages = async () => {
@@ -53,6 +65,18 @@ function Dashboard({ userRole }) {
       setPackages(response.data);
     } catch (err) {
       console.error('Failed to fetch packages:', err);
+    }
+  };
+
+  const fetchAvailableDrivers = async () => {
+    try {
+      setLoadingDrivers(true);
+      const response = await axios.get('http://localhost:5000/api/packages/available-drivers');
+      setAvailableDrivers(response.data);
+    } catch (err) {
+      console.error('Failed to fetch available drivers:', err);
+    } finally {
+      setLoadingDrivers(false);
     }
   };
 
@@ -95,9 +119,84 @@ function Dashboard({ userRole }) {
     navigate(`/package/${packageId}/products`);
   };
 
+  const handleOpenDriverDialog = (pkg) => {
+    setSelectedPackage(pkg);
+    setSelectedDriver(pkg.driver?._id || '');
+    setDriverDialogOpen(true);
+  };
+
+  const handleDriverChange = (e) => {
+    setSelectedDriver(e.target.value);
+  };
+
+  const handleAssignDriver = async () => {
+    try {
+      await axios.put(`http://localhost:5000/api/packages/${selectedPackage._id}/driver`, {
+        driverId: selectedDriver || null
+      });
+      fetchPackages();
+      setDriverDialogOpen(false);
+    } catch (err) {
+      console.error('Failed to assign driver:', err);
+    }
+  };
+
+  const getStatusChip = (status) => {
+    let color;
+    let icon;
+    
+    switch(status) {
+      case 'waiting':
+        color = 'default';
+        icon = '⏳';
+        break;
+      case 'confirmed':
+        color = 'info';
+        icon = '✓';
+        break;
+      case 'picked_up':
+        color = 'warning';
+        icon = '📦';
+        break;
+      case 'in_progress':
+        color = 'primary';
+        icon = '🚚';
+        break;
+      case 'delivered':
+        color = 'secondary';
+        icon = '📍';
+        break;
+      case 'finished':
+        color = 'success';
+        icon = '✅';
+        break;
+      case 'cancelled':
+        color = 'error';
+        icon = '❌';
+        break;
+      default:
+        color = 'default';
+        icon = '⏳';
+    }
+
+    const statusLabel = status.replace('_', ' ');
+    
+    return (
+      <Chip 
+        label={`${icon} ${statusLabel.charAt(0).toUpperCase() + statusLabel.slice(1)}`}
+        color={color}
+        size="small"
+        sx={{ fontWeight: 500 }}
+      />
+    );
+  };
+
   return (
-    <Container maxWidth="lg">
+    <Container maxWidth={false} sx={{ mr: '240px', px: 3 }}>
       <Box sx={{ mt: 4 }}>
+        <Typography variant="h4" component="h1" gutterBottom>
+          Admin Dashboard
+        </Typography>
         <Paper elevation={3} sx={{ p: 4, mb: 4 }}>
           <Typography variant="h5" component="h2" gutterBottom>
             Package Management Dashboard
@@ -112,10 +211,14 @@ function Dashboard({ userRole }) {
                 value={searchParams.status}
                 onChange={(e) => setSearchParams({ ...searchParams, status: e.target.value })}
               >
-                <MenuItem value="">All</MenuItem>
-                <MenuItem value="waiting">Waiting</MenuItem>
-                <MenuItem value="in_progress">In Progress</MenuItem>
-                <MenuItem value="finished">Finished</MenuItem>
+                <MenuItem value="">All Statuses</MenuItem>
+                <MenuItem value="waiting">⏳ Waiting</MenuItem>
+                <MenuItem value="confirmed">✓ Confirmed</MenuItem>
+                <MenuItem value="picked_up">📦 Picked Up</MenuItem>
+                <MenuItem value="in_progress">🚚 In Progress</MenuItem>
+                <MenuItem value="delivered">📍 Delivered</MenuItem>
+                <MenuItem value="finished">✅ Finished</MenuItem>
+                <MenuItem value="cancelled">❌ Cancelled</MenuItem>
               </TextField>
             </Grid>
             <Grid item xs={12} md={3}>
@@ -160,6 +263,7 @@ function Dashboard({ userRole }) {
                   <TableCell>Products</TableCell>
                   <TableCell>Weight</TableCell>
                   <TableCell>Status</TableCell>
+                  <TableCell>Driver</TableCell>
                   <TableCell>Created At</TableCell>
                   <TableCell align="center">Actions</TableCell>
                 </TableRow>
@@ -172,16 +276,50 @@ function Dashboard({ userRole }) {
                     <TableCell>{pkg.numberOfProducts}</TableCell>
                     <TableCell>{pkg.weight} kg</TableCell>
                     <TableCell>
-                      <TextField
-                        select
-                        value={pkg.status}
-                        onChange={(e) => handleStatusChange(pkg._id, e.target.value)}
-                        size="small"
-                      >
-                        <MenuItem value="waiting">Waiting</MenuItem>
-                        <MenuItem value="in_progress">In Progress</MenuItem>
-                        <MenuItem value="finished">Finished</MenuItem>
-                      </TextField>
+                      <FormControl fullWidth size="small">
+                        <Select
+                          value={pkg.status}
+                          onChange={(e) => handleStatusChange(pkg._id, e.target.value)}
+                          displayEmpty
+                          variant="outlined"
+                          MenuProps={{
+                            PaperProps: {
+                              style: {
+                                maxHeight: 300
+                              }
+                            }
+                          }}
+                        >
+                          <MenuItem value="waiting">⏳ Waiting</MenuItem>
+                          <MenuItem value="confirmed">✓ Confirmed</MenuItem>
+                          <MenuItem value="picked_up">📦 Picked Up</MenuItem>
+                          <MenuItem value="in_progress">🚚 In Progress</MenuItem>
+                          <MenuItem value="delivered">📍 Delivered</MenuItem>
+                          <MenuItem value="finished">✅ Finished</MenuItem>
+                          <MenuItem value="cancelled">❌ Cancelled</MenuItem>
+                        </Select>
+                      </FormControl>
+                    </TableCell>
+                    <TableCell>
+                      {pkg.driver ? (
+                        <Chip
+                          icon={<LocalShippingIcon />}
+                          label={pkg.driver.username}
+                          size="small"
+                          color="primary"
+                          variant="outlined"
+                          onClick={() => handleOpenDriverDialog(pkg)}
+                        />
+                      ) : (
+                        <Button
+                          variant="outlined"
+                          size="small"
+                          startIcon={<AssignmentTurnedInIcon />}
+                          onClick={() => handleOpenDriverDialog(pkg)}
+                        >
+                          Assign
+                        </Button>
+                      )}
                     </TableCell>
                     <TableCell>
                       {new Date(pkg.createdAt).toLocaleDateString()}
@@ -239,6 +377,7 @@ function Dashboard({ userRole }) {
         </Paper>
       </Box>
 
+      {/* Package Details Dialog */}
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>
         {selectedPackage && (
           <>
@@ -261,8 +400,51 @@ function Dashboard({ userRole }) {
                   <Grid item xs={6}>
                     <Typography variant="body1"><strong>Weight:</strong> {selectedPackage.weight} kg</Typography>
                   </Grid>
-                  <Grid item xs={6}>
-                    <Typography variant="body1"><strong>Status:</strong> {selectedPackage.status}</Typography>
+                  <Grid item xs={12}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', mt: 1, mb: 2 }}>
+                      <Typography variant="body1" sx={{ mr: 2 }}>
+                        <strong>Status:</strong>
+                      </Typography>
+                      <FormControl sx={{ minWidth: 200 }} size="small">
+                        <Select
+                          value={selectedPackage.status}
+                          onChange={(e) => {
+                            handleStatusChange(selectedPackage._id, e.target.value);
+                            setSelectedPackage({
+                              ...selectedPackage,
+                              status: e.target.value
+                            });
+                          }}
+                          displayEmpty
+                          MenuProps={{
+                            PaperProps: {
+                              style: {
+                                maxHeight: 300
+                              }
+                            }
+                          }}
+                        >
+                          <MenuItem value="waiting">⏳ Waiting</MenuItem>
+                          <MenuItem value="confirmed">✓ Confirmed</MenuItem>
+                          <MenuItem value="picked_up">📦 Picked Up</MenuItem>
+                          <MenuItem value="in_progress">🚚 In Progress</MenuItem>
+                          <MenuItem value="delivered">📍 Delivered</MenuItem>
+                          <MenuItem value="finished">✅ Finished</MenuItem>
+                          <MenuItem value="cancelled">❌ Cancelled</MenuItem>
+                        </Select>
+                      </FormControl>
+                    </Box>
+                  </Grid>
+                  <Grid item xs={12}>
+                    <Typography variant="body1">
+                      <strong>Driver:</strong> {selectedPackage.driver ? selectedPackage.driver.username : 'Not assigned'}
+                      {selectedPackage.driver && (
+                        <Typography variant="body2" color="text.secondary">
+                          {selectedPackage.driver.vehicleType && `Vehicle: ${selectedPackage.driver.vehicleType}`}
+                          {selectedPackage.driver.phoneNumber && ` | Phone: ${selectedPackage.driver.phoneNumber}`}
+                        </Typography>
+                      )}
+                    </Typography>
                   </Grid>
                   <Grid item xs={12}>
                     <Typography variant="body1">
@@ -273,6 +455,17 @@ function Dashboard({ userRole }) {
               </Box>
             </DialogContent>
             <DialogActions>
+              <Button 
+                startIcon={<LocalShippingIcon />}
+                onClick={() => {
+                  setDialogOpen(false);
+                  handleOpenDriverDialog(selectedPackage);
+                }} 
+                color="secondary"
+                variant="outlined"
+              >
+                {selectedPackage.driver ? 'Change Driver' : 'Assign Driver'}
+              </Button>
               <Button 
                 startIcon={<InventoryIcon />} 
                 onClick={() => handleShowPackage(selectedPackage._id)} 
@@ -285,6 +478,55 @@ function Dashboard({ userRole }) {
             </DialogActions>
           </>
         )}
+      </Dialog>
+
+      {/* Assign Driver Dialog */}
+      <Dialog open={driverDialogOpen} onClose={() => setDriverDialogOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle>
+          <Box sx={{ display: 'flex', alignItems: 'center' }}>
+            <LocalShippingIcon sx={{ mr: 1 }} />
+            {selectedPackage && (selectedPackage.driver ? 'Change Driver' : 'Assign Driver')}
+          </Box>
+        </DialogTitle>
+        <DialogContent dividers>
+          {selectedPackage && (
+            <Box sx={{ p: 1 }}>
+              <Typography variant="subtitle1" gutterBottom>
+                Package: {selectedPackage.name}
+              </Typography>
+              <FormControl fullWidth sx={{ mt: 2 }}>
+                <InputLabel id="assign-driver-label">Driver</InputLabel>
+                <Select
+                  labelId="assign-driver-label"
+                  value={selectedDriver}
+                  onChange={handleDriverChange}
+                  label="Driver"
+                  disabled={loadingDrivers}
+                  startAdornment={
+                    loadingDrivers ? (
+                      <CircularProgress size={20} color="inherit" sx={{ mr: 1 }} />
+                    ) : null
+                  }
+                >
+                  <MenuItem value="">
+                    <em>None</em>
+                  </MenuItem>
+                  {availableDrivers.map((driver) => (
+                    <MenuItem key={driver._id} value={driver._id}>
+                      {driver.username} - {driver.vehicleType || 'No vehicle type'} {driver.phoneNumber ? `- ${driver.phoneNumber}` : ''}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Box>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDriverDialogOpen(false)}>Cancel</Button>
+          <Button onClick={handleAssignDriver} variant="contained" color="primary">
+            Assign
+          </Button>
+        </DialogActions>
       </Dialog>
     </Container>
   );

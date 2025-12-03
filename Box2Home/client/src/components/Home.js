@@ -17,7 +17,6 @@ import {
   Select,
   MenuItem,
   Chip,
-  CircularProgress
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -35,6 +34,23 @@ function Home({ userRole }) {
   const [availableDrivers, setAvailableDrivers] = useState([]);
   const [loadingDrivers, setLoadingDrivers] = useState(false);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [errors, setErrors] = useState({});
+
+  // ✅ Liste des catégories
+  const categories = [
+    'electronics',
+    'Mobile Accessories	',
+    'Office Supplies Pack',
+    'Kitchen Combo Box',
+    'food',
+    'clothes',
+    'Bracelet',
+    'it',
+    'T-shirt',
+    'books'
+
+  ];
 
   useEffect(() => {
     fetchPackages();
@@ -45,7 +61,6 @@ function Home({ userRole }) {
     try {
       const user = JSON.parse(localStorage.getItem('user'));
       if (!user) return;
-
       const response = await axios.get(`http://localhost:5000/api/packages/user/${user.id}`);
       setPackages(response.data);
     } catch (err) {
@@ -66,14 +81,53 @@ function Home({ userRole }) {
   };
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
+    const { name, value } = e.target;
+    let newErrors = { ...errors };
+
+    if (name === 'numberOfProducts') {
+      const intValue = parseInt(value, 10);
+      if (value === '' || isNaN(intValue)) {
+        newErrors.numberOfProducts = 'Required';
+      } else if (intValue < 1 || intValue > 10) {
+        newErrors.numberOfProducts = 'Must be between 1 and 10';
+      } else {
+        delete newErrors.numberOfProducts;
+      }
+      setFormData({
+        ...formData,
+        [name]: intValue
+      });
+    } else {
+      setFormData({
+        ...formData,
+        [name]: value
+      });
+    }
+
+    setErrors(newErrors);
+    setSuccess('');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setSuccess('');
+    setError('');
+
+    const number = parseInt(formData.numberOfProducts, 10);
+    if (isNaN(number) || number < 1 || number > 10) {
+      setErrors({
+        ...errors,
+        numberOfProducts: 'Must be between 1 and 10'
+      });
+      return;
+    } else {
+      setErrors((prevErrors) => {
+        const updatedErrors = { ...prevErrors };
+        delete updatedErrors.numberOfProducts;
+        return updatedErrors;
+      });
+    }
+
     try {
       const user = JSON.parse(localStorage.getItem('user'));
       if (!user) {
@@ -86,15 +140,16 @@ function Home({ userRole }) {
         userId: user.id,
         driverId: formData.driverId || null
       });
-      
-      // Reset form
-      setFormData({ 
-        name: '', 
-        numberOfProducts: '', 
+
+      setFormData({
+        name: '',
+        numberOfProducts: '',
         weight: '',
         driverId: ''
       });
-      
+
+      setSuccess('Package created successfully!');
+      setErrors({});
       fetchPackages();
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to create package');
@@ -106,47 +161,21 @@ function Home({ userRole }) {
   };
 
   const getStatusChip = (status) => {
-    let color;
-    let icon;
-    
-    switch(status) {
-      case 'waiting':
-        color = 'default';
-        icon = '⏳';
-        break;
-      case 'confirmed':
-        color = 'info';
-        icon = '✓';
-        break;
-      case 'picked_up':
-        color = 'warning';
-        icon = '📦';
-        break;
-      case 'in_progress':
-        color = 'primary';
-        icon = '🚚';
-        break;
-      case 'delivered':
-        color = 'secondary';
-        icon = '📍';
-        break;
-      case 'finished':
-        color = 'success';
-        icon = '✅';
-        break;
-      case 'cancelled':
-        color = 'error';
-        icon = '❌';
-        break;
-      default:
-        color = 'default';
-        icon = '⏳';
+    let color, icon;
+    switch (status) {
+      case 'waiting': color = 'default'; icon = '⏳'; break;
+      case 'confirmed': color = 'info'; icon = '✓'; break;
+      case 'picked_up': color = 'warning'; icon = '📦'; break;
+      case 'in_progress': color = 'primary'; icon = '🚚'; break;
+      case 'delivered': color = 'secondary'; icon = '📍'; break;
+      case 'finished': color = 'success'; icon = '✅'; break;
+      case 'cancelled': color = 'error'; icon = '❌'; break;
+      default: color = 'default'; icon = '⏳';
     }
 
     const statusLabel = status.replace('_', ' ');
-    
     return (
-      <Chip 
+      <Chip
         label={`${icon} ${statusLabel.charAt(0).toUpperCase() + statusLabel.slice(1)}`}
         color={color}
         size="small"
@@ -161,6 +190,7 @@ function Home({ userRole }) {
         <Typography variant="h4" component="h1" gutterBottom>
           Dashboard
         </Typography>
+
         <Paper elevation={3} sx={{ p: 4, mb: 4 }}>
           <Typography variant="h5" component="h2" gutterBottom>
             Submit New Package
@@ -170,16 +200,31 @@ function Home({ userRole }) {
               {error}
             </Typography>
           )}
+          {success && (
+            <Typography sx={{ color: 'green' }} gutterBottom>
+              {success}
+            </Typography>
+          )}
           <form onSubmit={handleSubmit}>
-            <TextField
-              fullWidth
-              label="Package Name"
-              name="name"
-              value={formData.name}
-              onChange={handleChange}
-              margin="normal"
-              required
-            />
+            {/* ✅ Nouveau champ Select pour la catégorie */}
+            <FormControl fullWidth margin="normal" required>
+              <InputLabel id="category-label">name</InputLabel>
+              <Select
+                labelId="category-label"
+                id="category"
+                name="name"
+                value={formData.name}
+                onChange={handleChange}
+                label="name"
+              >
+                {categories.map((cat) => (
+                  <MenuItem key={cat} value={cat}>
+                    {cat}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+
             <TextField
               fullWidth
               label="Number of Products"
@@ -189,6 +234,9 @@ function Home({ userRole }) {
               onChange={handleChange}
               margin="normal"
               required
+              error={!!errors.numberOfProducts}
+              helperText={errors.numberOfProducts}
+              inputProps={{ min: 1, max: 10 }}
             />
             <TextField
               fullWidth
@@ -210,20 +258,13 @@ function Home({ userRole }) {
                 onChange={handleChange}
                 label="Assign Driver (Optional)"
                 disabled={loadingDrivers}
-                startAdornment={
-                  loadingDrivers ? (
-                    <CircularProgress size={20} color="inherit" sx={{ mr: 1 }} />
-                  ) : (
-                    <LocalShippingIcon color="primary" sx={{ mr: 1 }} />
-                  )
-                }
               >
                 <MenuItem value="">
                   <em>None</em>
                 </MenuItem>
                 {availableDrivers.map((driver) => (
                   <MenuItem key={driver._id} value={driver._id}>
-                    {driver.username} - {driver.vehicleType || 'No vehicle type'} {driver.phoneNumber ? `- ${driver.phoneNumber}` : ''}
+                    {driver.username} - {driver.vehicleType || 'No vehicle'} {driver.phoneNumber ? `- ${driver.phoneNumber}` : ''}
                   </MenuItem>
                 ))}
               </Select>
@@ -300,4 +341,4 @@ function Home({ userRole }) {
   );
 }
 
-export default Home; 
+export default Home;

@@ -34,7 +34,7 @@ function Navbar({ isAuthenticated, userRole, setIsAuthenticated, setUserRole, on
     <AppBar position="static">
       <Toolbar>
         <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
-          Box2HOME
+          SMU Community
         </Typography>
         <Box sx={{ display: 'flex', alignItems: 'center' }}>
           {isAuthenticated ? (
@@ -46,7 +46,7 @@ function Navbar({ isAuthenticated, userRole, setIsAuthenticated, setUserRole, on
                   </Button>
                   {userRole === 'admin' && (
                     <Button color="inherit" onClick={() => navigate('/dashboard')}>
-                      Dashboard
+                      Package management
                     </Button>
                   )}
                 </>

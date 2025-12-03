@@ -195,7 +195,7 @@ function Dashboard({ userRole }) {
     <Container maxWidth={false} sx={{ mr: '240px', px: 3 }}>
       <Box sx={{ mt: 4 }}>
         <Typography variant="h4" component="h1" gutterBottom>
-          Admin Dashboard
+          Package Management Dashboard
         </Typography>
         <Paper elevation={3} sx={{ p: 4, mb: 4 }}>
           <Typography variant="h5" component="h2" gutterBottom>

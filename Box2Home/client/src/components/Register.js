@@ -25,7 +25,8 @@ function Register() {
   const [formData, setFormData] = useState({
     username: '',
     email: '',
-    password: ''
+    password: '',
+    dateOfBirth: ''
   });
   const [error, setError] = useState('');
 
@@ -39,15 +40,18 @@ function Register() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    
+
+    // Vérification du mot de passe
+    if (formData.password.length < 8) {
+      setError('Le mot de passe doit contenir au moins 8 caractères.');
+      return;
+    }
+
     try {
       const response = await api.post('/api/auth/register', formData);
       console.log('Registration successful:', response.data);
-      
-      // Store user data in localStorage
+
       localStorage.setItem('user', JSON.stringify(response.data));
-      
-      // Redirect to home page
       navigate('/home');
     } catch (err) {
       console.error('Registration error:', err);
@@ -100,6 +104,25 @@ function Register() {
               onChange={handleChange}
               margin="normal"
               required
+              error={formData.password.length > 0 && formData.password.length < 8}
+              helperText={
+                formData.password.length > 0 && formData.password.length < 8
+                  ? 'Le mot de passe doit contenir au moins 8 caractères.'
+                  : ''
+              }
+            />
+            <TextField
+              fullWidth
+              label="Date de naissance"
+              name="dateOfBirth"
+              type="date"
+              value={formData.dateOfBirth}
+              onChange={handleChange}
+              margin="normal"
+              InputLabelProps={{
+                shrink: true
+              }}
+              required
             />
             <Button
               type="submit"
@@ -122,4 +145,4 @@ function Register() {
   );
 }
 
-export default Register; 
+export default Register;

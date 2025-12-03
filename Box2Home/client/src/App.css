@@ -46,7 +46,8 @@ body {
 
 .content-with-sidebar {
   display: flex;
-  min-height: calc(100vh - 64px); /* Height minus AppBar height */
+  min-height: calc(100vh - 64px);
+  padding-right: 280px; /* Crée l'espace pour la sidebar */
 }
 
 /* Add responsive styles for smaller screens */

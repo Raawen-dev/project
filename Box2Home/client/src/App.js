@@ -4,11 +4,15 @@ import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import Box from '@mui/material/Box';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import { IconButton, Fab } from '@mui/material';
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import Login from './components/Login';
 import Register from './components/Register';
 import Home from './components/Home';
 import Welcome from './components/Welcome';
 import Dashboard from './components/Dashboard';
+import Dashboardbi from './components/admindashbi';
+
 import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
 import ProductList from './components/ProductList';
@@ -52,6 +56,7 @@ function AppContent() {
   const [userRole, setUserRole] = useState('');
   const [loading, setLoading] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true); // Nouvel état pour le toggle
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
   useEffect(() => {
@@ -66,6 +71,11 @@ function AppContent() {
 
   const handleDrawerToggle = () => {
     setMobileOpen(!mobileOpen);
+  };
+
+  // Nouvelle fonction pour gérer le toggle de la sidebar
+  const handleSidebarToggle = () => {
+    setSidebarOpen(!sidebarOpen);
   };
 
   // Don't render anything while checking authentication
@@ -89,9 +99,35 @@ function AppContent() {
             flexGrow: 1, 
             p: 1,
             width: '100%',
-            marginRight: { xs: 0, md: '240px' } // Add margin only on desktop
+            // Marge dynamique selon l'état de la sidebar
+            marginRight: { 
+              xs: 0, 
+              md: sidebarOpen ? '240px' : '0px' 
+            },
+            transition: 'margin-right 0.3s ease', // Animation fluide
+            position: 'relative' // Pour positionner le bouton toggle
           }}
         >
+          {/* Bouton flottant pour réafficher la sidebar */}
+          {!isMobile && !sidebarOpen && (
+            <Fab
+              color="primary"
+              onClick={handleSidebarToggle}
+              sx={{
+                position: 'fixed',
+                top: 100,
+                right: 20,
+                zIndex: 1000,
+                boxShadow: '0 6px 20px rgba(25, 118, 210, 0.4)',
+                '&:hover': {
+                  transform: 'scale(1.1)',
+                  boxShadow: '0 8px 25px rgba(25, 118, 210, 0.6)',
+                }
+              }}
+            >
+              <ChevronLeftIcon sx={{ fontSize: '2rem' }} />
+            </Fab>
+          )}
           <Routes>
             {/* Public routes */}
             <Route 
@@ -126,6 +162,15 @@ function AppContent() {
               element={
                 <ProtectedRoute isAuthenticated={isAuthenticated} requiredRole="admin">
                   <Dashboard userRole={userRole} />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/dashboardbi"
+              element={
+                <ProtectedRoute isAuthenticated={isAuthenticated} requiredRole="admin">
+                  <Dashboardbi userRole={userRole} />
                 </ProtectedRoute>
               }
             />
@@ -176,8 +221,9 @@ function AppContent() {
         </Box>
         {isAuthenticated && (
           <Sidebar 
-            open={isMobile ? mobileOpen : true}
+            open={isMobile ? mobileOpen : sidebarOpen} // Utiliser sidebarOpen pour desktop
             onClose={handleDrawerToggle}
+            onToggle={handleSidebarToggle} // Nouvelle prop pour le toggle
             userRole={userRole}
             isMobile={isMobile}
           />

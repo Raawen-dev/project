@@ -1,0 +1,117 @@
+/* SOLUTION SPÉCIFIQUE POUR VOTRE PROBLÈME */
+
+/* 1. Ajuster le conteneur principal du dashboard */
+.admin-dashboard {
+  min-height: 100vh;
+  width: 100%;
+  background: var(--bg-primary);
+  background-image: 
+    radial-gradient(circle at 20% 80%, rgba(120, 119, 198, 0.1) 0%, transparent 50%),
+    radial-gradient(circle at 80% 20%, rgba(255, 119, 198, 0.1) 0%, transparent 50%);
+  padding: 1.5rem 3rem 1.5rem 6rem; /* CHANGEMENT: plus de padding à gauche */
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  padding-left: 6rem !important;
+
+}
+
+/* 2. Alternative: Utiliser margin-left sur le dashboard */
+.admin-dashboard {
+  min-height: 100vh;
+  width: calc(100% - 60px); /* Réduire la largeur pour compenser le margin */
+  background: var(--bg-primary);
+  background-image: 
+    radial-gradient(circle at 20% 80%, rgba(120, 119, 198, 0.1) 0%, transparent 50%),
+    radial-gradient(circle at 80% 20%, rgba(255, 119, 198, 0.1) 0%, transparent 50%);
+  padding: 1.5rem 3rem;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  margin-left: 60px; /* Espacement de la sidebar */
+}
+
+/* 3. Solution avec le dashboard-container */
+.dashboard-container {
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+  padding-left: 4rem; /* AUGMENTER le padding gauche */
+  padding-right: 2rem;
+}
+
+/* 4. SOLUTION RECOMMANDÉE - Modifier directement le contenu */
+.chart-card, .kpi-grid {
+  margin-left: 40px; /* Espacer tous les éléments de contenu */
+}
+
+.dashboard-header {
+  margin-left: 40px; /* Espacer le header aussi */
+  margin-bottom: 2rem;
+}
+
+/* 5. Solution globale avec une classe wrapper */
+.dashboard-content-wrapper {
+  padding-left: 50px; /* Créer cette classe dans votre HTML */
+}
+
+/* 6. SOLUTION IMMÉDIATE À TESTER */
+/* Ajoutez ces styles en priorité */
+.admin-dashboard > * {
+  margin-left: 40px !important;
+}
+
+/* Ou cette version plus spécifique */
+.dashboard-container > * {
+  margin-left: 40px !important;
+}
+
+/* 7. Solution avec transform pour tester rapidement */
+.admin-dashboard {
+  transform: translateX(40px);
+  width: calc(100% - 40px);
+}
+
+/* 8. SOLUTION COMPLÈTE RECOMMANDÉE */
+/* Remplacez votre .admin-dashboard actuel par ceci : */
+.admin-dashboard {
+  min-height: 100vh;
+  width: 100%;
+  background: var(--bg-primary);
+  background-image: 
+    radial-gradient(circle at 20% 80%, rgba(120, 119, 198, 0.1) 0%, transparent 50%),
+    radial-gradient(circle at 80% 20%, rgba(255, 119, 198, 0.1) 0%, transparent 50%);
+  padding: 1.5rem 3rem; /* Garder le padding original */
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  box-sizing: border-box;
+}
+
+/* Et ajustez le container */
+.dashboard-container {
+  max-width: calc(100% - 80px); /* Réduire la largeur */
+  width: 100%;
+  margin: 0 auto;
+  margin-left: 80px; /* Créer l'espacement */
+  padding-left: 2rem;
+  padding-right: 2rem;
+}
+
+/* 9. RESPONSIVE - Adapter pour mobile */
+@media (max-width: 768px) {
+  .admin-dashboard {
+    padding: 1rem 1.5rem; /* Padding normal sur mobile */
+  }
+  
+  .dashboard-container {
+    margin-left: 0; /* Pas d'espacement sur mobile */
+    max-width: 100%;
+  }
+  
+  .dashboard-header,
+  .kpi-grid,
+  .chart-card {
+    margin-left: 0 !important; /* Enlever l'espacement sur mobile */
+  }
+}
+
+/* 10. TEST IMMÉDIAT - Ajoutez cette ligne tout en bas de votre CSS */
+.dashboard-container {
+  margin-left: 60px !important;
+  max-width: calc(100% - 60px) !important;
+}
